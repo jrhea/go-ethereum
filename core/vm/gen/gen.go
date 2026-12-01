@@ -170,7 +170,7 @@ func (g *generator) emitStackReload() {
 func (g *generator) emitAdvance() {
 	g.p(`
 		pc++
-		op = opAt(code, pc)
+		op = contract.GetOp(pc)
 		continue mainLoop
 	`)
 }
@@ -380,7 +380,6 @@ func (g *generator) createFile() {
 		func (evm *EVM) execUntraced(scope *ScopeContext) (ret []byte, err error) {
 			var (
 				contract = scope.Contract
-				code     = contract.Code
 				mem      = scope.Memory
 				stack    = scope.Stack
 				table    = evm.table
@@ -398,7 +397,7 @@ func (g *generator) createFile() {
 			sp := stack.len()
 			// Each case fetches the opcode that follows it, see emitAdvance, so
 			// the loop only ever dispatches on one already in hand.
-			op = opAt(code, pc)
+			op = contract.GetOp(pc)
 		mainLoop:
 			for {
 				switch op {
