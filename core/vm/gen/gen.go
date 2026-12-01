@@ -129,16 +129,6 @@ func (g *generator) emitDynamicGas() {
 	`)
 }
 
-// memoryWidths gives how many bytes an access touches at its offset, keyed by the
-// memory size function. An opcode with one of these and memory expansion as its
-// only dynamic gas pays nothing extra inside memory that is already there, so its
-// case skips the dynamic gas when the access fits.
-var memoryWidths = map[string]uint64{
-	"memoryMLoad":   32,
-	"memoryMStore":  32,
-	"memoryMStore8": 1,
-}
-
 // emitUndefinedFallback emits what a fork-gated opcode does before its fork activates.
 // The opcode does not exist yet, so the case matches the legacy loop's handling of an
 // undefined one.
@@ -243,6 +233,15 @@ func (g *generator) emitJumpdestLanding(moved bool) {
 	if moved {
 		g.p("}\n")
 	}
+}
+
+// memoryWidths gives how many bytes an access touches at its offset, keyed by the
+// memory size function. An opcode with one of these and memory expansion as its
+// only dynamic gas pays nothing extra inside memory that is already there, so its
+// case skips the dynamic gas when the access fits.
+var memoryWidths = map[string]uint64{
+	"memoryMLoad":  32,
+	"memoryMStore": 32,
 }
 
 // emitDynamicOp emits a case for a fork-invariant opcode that carries dynamic gas.

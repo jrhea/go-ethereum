@@ -463,13 +463,18 @@ func TestInterpreterDiffJumpLanding(t *testing.T) {
 		asm(PUSH1, 0x01, PUSH1, 0x06, JUMPI, INVALID, JUMPDEST, STOP),
 		// The destination is the next instruction, so pc does not move.
 		asm(PUSH1, 0x01, PUSH1, 0x05, JUMPI, JUMPDEST, STOP),
+		// Not taken, so the case must not step over the next instruction.
+		asm(PUSH1, 0x00, PUSH1, 0x00, JUMPI, PUSH1, 0x01, STOP),
 	}
 	for _, fk := range diffForks {
-		for _, code := range progs {
-			for gas := uint64(10); gas <= 20; gas++ {
-				checkDiff(t, fk.cfg, fk.merged, code, gas)
+		t.Run(fk.name, func(t *testing.T) {
+			// The programs need 12 to 19 gas, so this runs out at every charge.
+			for _, code := range progs {
+				for gas := uint64(10); gas <= 20; gas++ {
+					checkDiff(t, fk.cfg, fk.merged, code, gas)
+				}
 			}
-		}
+		})
 	}
 }
 
@@ -518,7 +523,7 @@ func TestGeneratedDispatchKeepsOffStackInternals(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parsing interpreter_gen.go: %v", err)
 	}
-	internals := map[string]bool{"size": true, "bottom": true, "inner": true}
+	internals := map[string]bool{"data": true, "size": true, "bottom": true, "parent": true, "inner": true}
 	ast.Inspect(f, func(n ast.Node) bool {
 		sel, ok := n.(*ast.SelectorExpr)
 		if !ok || !internals[sel.Sel.Name] || !isStackReceiver(sel.X) {
