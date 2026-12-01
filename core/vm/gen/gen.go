@@ -235,20 +235,10 @@ func (g *generator) emitJumpdestLanding(moved bool) {
 	}
 }
 
-// memoryWidths gives how many bytes an access touches at its offset, keyed by the
-// memory size function. An opcode with one of these and memory expansion as its
-// only dynamic gas pays nothing extra inside memory that is already there, so its
-// case skips the dynamic gas when the access fits.
-var memoryWidths = map[string]uint64{
-	"memoryMLoad":  32,
-	"memoryMStore": 32,
-}
-
 // emitDynamicOp emits a case for a fork-invariant opcode that carries dynamic gas.
-// It differs from the table path in calling the handler by name rather than
-// through a table pointer, in emitting its static gas and stack bounds as
-// constants, and in skipping the dynamic gas for a memory access that needs no
-// expansion. Like emitStaticOp, it is gated on the introducing fork.
+// It differs from the table path only in calling the handler by name rather than
+// through a table pointer, and in emitting its static gas and stack bounds as
+// constants. Like emitStaticOp, it is gated on the introducing fork.
 func (g *generator) emitDynamicOp(code byte) {
 	spec := g.specs[code]
 	g.p("case %s:\n", spec.Name)
@@ -259,15 +249,7 @@ func (g *generator) emitDynamicOp(code byte) {
 	if spec.ConstantGas != 0 {
 		g.emitStaticGas(spec.ConstantGas)
 	}
-	width, ok := memoryWidths[spec.MemorySizeFn]
-	guard := ok && spec.DynamicGasFn == "pureMemoryGascost"
-	if guard {
-		g.p("if !mem.covers(stack.peek(), %d) {\n", width)
-	}
 	g.emitDynamicGas()
-	if guard {
-		g.p("}\n")
-	}
 	g.emitCallHandler(g.handlerCall(code))
 	g.emitStackStep(spec.stackDelta())
 	g.emitAdvance()

@@ -520,15 +520,13 @@ mainLoop:
 				res, err = nil, ErrOutOfGas
 				break mainLoop
 			}
-			if !mem.covers(stack.peek(), 32) {
-				operation := table[op]
-				var memorySize uint64
-				if memorySize, _, err = contract.meterDynamicGas(operation, evm, stack, mem); err != nil {
-					return nil, err
-				}
-				if memorySize > 0 {
-					mem.Resize(memorySize)
-				}
+			operation := table[op]
+			var memorySize uint64
+			if memorySize, _, err = contract.meterDynamicGas(operation, evm, stack, mem); err != nil {
+				return nil, err
+			}
+			if memorySize > 0 {
+				mem.Resize(memorySize)
 			}
 			res, err = opMload(&pc, evm, scope)
 			if err != nil {
@@ -546,15 +544,13 @@ mainLoop:
 				res, err = nil, ErrOutOfGas
 				break mainLoop
 			}
-			if !mem.covers(stack.peek(), 32) {
-				operation := table[op]
-				var memorySize uint64
-				if memorySize, _, err = contract.meterDynamicGas(operation, evm, stack, mem); err != nil {
-					return nil, err
-				}
-				if memorySize > 0 {
-					mem.Resize(memorySize)
-				}
+			operation := table[op]
+			var memorySize uint64
+			if memorySize, _, err = contract.meterDynamicGas(operation, evm, stack, mem); err != nil {
+				return nil, err
+			}
+			if memorySize > 0 {
+				mem.Resize(memorySize)
 			}
 			res, err = opMstore(&pc, evm, scope)
 			if err != nil {
