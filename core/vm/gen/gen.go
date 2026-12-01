@@ -25,7 +25,6 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/ethereum/go-ethereum/core/vm"
 	"github.com/ethereum/go-ethereum/params"
 )
 
@@ -189,15 +188,8 @@ func (g *generator) emitStaticOp(code byte) {
 	if spec.ConstantGas != 0 {
 		g.emitStaticGas(spec.ConstantGas)
 	}
-	moved, jumps := jumpHandlers[spec.ExecuteFn]
-	if moved {
-		g.p("from := pc\n")
-	}
 	g.emitCallHandler(g.handlerCall(code))
 	g.emitStackStep(spec.stackDelta())
-	if jumps {
-		g.emitJumpdestLanding(moved)
-	}
 	g.emitAdvance()
 
 	// Close the fork gate opened above, then the branch taken while the fork is
@@ -205,33 +197,6 @@ func (g *generator) emitStaticOp(code byte) {
 	if spec.fork != "" {
 		g.p("}\n")
 		g.emitUndefinedFallback()
-	}
-}
-
-// jumpHandlers names the jump handlers. One that returns without an error and
-// jumped has left pc right before a JUMPDEST. opJump always jumps, opJumpi only
-// when it moved pc, which the value says to check.
-var jumpHandlers = map[string]bool{
-	"opJump":  false,
-	"opJumpi": true,
-}
-
-// emitJumpdestLanding charges the landing JUMPDEST and steps over it, so the
-// loop does not dispatch an opcode that only costs gas. A jump to the very next
-// instruction leaves pc where it was, so opJumpi's case skips the landing then
-// and the JUMPDEST is dispatched as usual.
-func (g *generator) emitJumpdestLanding(moved bool) {
-	jd := g.specs[byte(vm.JUMPDEST)]
-	if g.tierOf(byte(vm.JUMPDEST)) != tierStatic || jd.ExecuteFn != "opJumpdest" || jd.MinStack != 0 || jd.stackDelta() != 0 {
-		abortf("JUMPDEST is no longer a constant gas no-op, so a jump cannot run it in place")
-	}
-	if moved {
-		g.p("if pc != from {\n")
-	}
-	g.emitStaticGas(jd.ConstantGas)
-	g.p("pc++\n")
-	if moved {
-		g.p("}\n")
 	}
 }
 

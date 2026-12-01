@@ -578,11 +578,6 @@ mainLoop:
 				break mainLoop
 			}
 			sp -= 1
-			if !contract.Gas.ChargeExecutionOnly(1) {
-				res, err = nil, ErrOutOfGas
-				break mainLoop
-			}
-			pc++
 			pc++
 			op = opAt(code, pc)
 			continue mainLoop
@@ -595,19 +590,11 @@ mainLoop:
 				res, err = nil, ErrOutOfGas
 				break mainLoop
 			}
-			from := pc
 			res, err = opJumpi(&pc, evm, scope)
 			if err != nil {
 				break mainLoop
 			}
 			sp -= 2
-			if pc != from {
-				if !contract.Gas.ChargeExecutionOnly(1) {
-					res, err = nil, ErrOutOfGas
-					break mainLoop
-				}
-				pc++
-			}
 			pc++
 			op = opAt(code, pc)
 			continue mainLoop

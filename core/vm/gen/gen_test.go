@@ -311,17 +311,6 @@ func TestGuards(t *testing.T) {
 			want: "removes it",
 			fn:   func() { g.assignTiers([]vm.OpCode{vm.ADD}, forksRemoving(vm.ADD)) },
 		},
-		{
-			// A jump charges its landing JUMPDEST's constant gas and steps over it,
-			// which skips whatever else a JUMPDEST handler would do.
-			name: "JUMPDEST whose handler does something",
-			want: "no longer a constant gas no-op",
-			fn: func() {
-				j := *g
-				j.specs[byte(vm.JUMPDEST)].ExecuteFn = "opJumpdestWithEffect"
-				j.emitJumpdestLanding(false)
-			},
-		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got := tripped(t, tc.fn)
